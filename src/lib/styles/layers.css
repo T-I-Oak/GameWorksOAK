@@ -1,0 +1,8 @@
+:root,
+:host {
+    --oak-layer-game: 0;
+    --oak-layer-tutorial-mask: 100;
+    --oak-layer-tutorial-guide: 101;
+    --oak-layer-game-over-tutorial: 200;
+    --oak-layer-warning: 10000;
+}

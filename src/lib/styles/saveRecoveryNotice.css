@@ -5,7 +5,7 @@
 .SaveRecoveryNotice {
     all: initial;
     position: fixed;
-    z-index: 2147483647;
+    z-index: var(--oak-layer-warning);
     inset-inline-end: max(0.75rem, env(safe-area-inset-right));
     inset-block-end: max(0.75rem, env(safe-area-inset-bottom));
     box-sizing: border-box;
@@ -15,7 +15,9 @@
     padding: 1rem;
     font: 400 16px / 1.5 system-ui, "Yu Gothic UI", Meiryo, sans-serif;
     direction: ltr;
+    -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .texture-save-recovery {
@@ -35,7 +37,7 @@
     margin: 0.25em 0 0;
 }
 
-.SaveRecoveryNotice button {
+.SaveRecoveryButton {
     all: unset;
     box-sizing: border-box;
     justify-self: end;
@@ -43,16 +45,21 @@
     place-items: center;
     min-height: 44px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid transparent;
-    border-radius: 0.375rem;
-    background: #203e69;
-    color: #fff;
+    border-width: 1px;
+    border-style: solid;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
 }
 
-.SaveRecoveryNotice button:focus-visible {
+.texture-save-retry {
+    border-color: transparent;
+    border-radius: 0.375rem;
+    background: #203e69;
+    color: #fff;
+}
+
+.texture-save-retry:focus-visible {
     outline: 2px solid #203e69;
     outline-offset: 3px;
 }

@@ -1,12 +1,18 @@
-const stylesheetUrl = new URL('../styles/saveRecoveryNotice.css', import.meta.url);
+const stylesheetUrls = [
+    new URL('../styles/layers.css', import.meta.url),
+    new URL('../styles/saveRecoveryNotice.css', import.meta.url)
+];
 
 export function showSaveRecoveryNotice(retry) {
     const host = document.createElement('gameworks-save-recovery');
     host.lang = 'ja';
     const root = host.attachShadow({ mode: 'open' });
-    const stylesheet = document.createElement('link');
-    stylesheet.rel = 'stylesheet';
-    stylesheet.href = stylesheetUrl.href;
+    const stylesheets = stylesheetUrls.map(url => {
+        const stylesheet = document.createElement('link');
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = url.href;
+        return stylesheet;
+    });
 
     const notice = document.createElement('section');
     notice.className = 'SaveRecoveryNotice texture-save-recovery';
@@ -24,13 +30,14 @@ export function showSaveRecoveryNotice(retry) {
     message.append(heading, description);
 
     const button = document.createElement('button');
+    button.className = 'SaveRecoveryButton texture-save-retry';
     button.type = 'button';
     button.tabIndex = -1;
     button.textContent = '再試行する';
     button.addEventListener('click', retry, { once: true });
 
     notice.append(message, button);
-    root.append(stylesheet, notice);
+    root.append(...stylesheets, notice);
     (document.body ?? document.documentElement).append(host);
     return host;
 }

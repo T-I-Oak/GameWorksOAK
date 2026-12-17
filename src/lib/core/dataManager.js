@@ -2,6 +2,7 @@ import { getMajorVersion } from '../utils/env.js';
 import { showSaveRecoveryNotice } from './saveRecoveryNotice.js';
 
 const SAVE_RETRY_DELAYS_MS = [100, 300];
+const pendingSaves = new Map();
 
 /**
  * GameWorks OAK プロジェクト共通のデータ管理クラス
@@ -123,34 +124,51 @@ export class DataManager {
     save() {
         if (!this.gameId || !this.cache) return;
 
-        if (this.#writeCache()) return;
+        const data = JSON.stringify(this.cache);
+        // 同じゲームの古い保存要求が、後からストレージを書き戻すのを防ぐ。
+        const previous = pendingSaves.get(this.gameId);
+        if (previous && previous !== this) previous.#finishRecovery();
+
+        if (this.#write(data)) {
+            this.#finishRecovery();
+            return;
+        }
         if (this.#retryTimer !== undefined) return;
 
+        pendingSaves.set(this.gameId, this);
         this.#scheduleRetry(0);
     }
 
-    #writeCache() {
-        const data = JSON.stringify(this.cache);
+    #write(data) {
         try {
             localStorage.setItem(this.gameId, data);
         } catch {
             return false;
         }
 
+        return true;
+    }
+
+    #finishRecovery() {
+        pendingSaves.delete(this.gameId);
         clearTimeout(this.#retryTimer);
         this.#retryTimer = undefined;
         this.#hideSaveFailure();
-        return true;
     }
 
     #scheduleRetry(index) {
         this.#retryTimer = setTimeout(() => {
             this.#retryTimer = undefined;
+            let data;
             try {
-                if (this.#writeCache()) return;
+                data = JSON.stringify(this.cache);
             } catch {
                 // キャッシュが待機中にシリアライズできない状態になった場合は通知する。
                 this.#showSaveFailure();
+                return;
+            }
+            if (this.#write(data)) {
+                this.#finishRecovery();
                 return;
             }
 
@@ -164,10 +182,14 @@ export class DataManager {
     }
 
     #showSaveFailure() {
-        this.#recoveryNotice ??= showSaveRecoveryNotice(() => {
+        if (this.#recoveryNotice) return;
+
+        const notice = showSaveRecoveryNotice(() => {
+            if (this.#recoveryNotice !== notice) return;
             this.#hideSaveFailure();
             this.save();
         });
+        this.#recoveryNotice = notice;
     }
 
     #hideSaveFailure() {

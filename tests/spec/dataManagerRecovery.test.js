@@ -21,7 +21,7 @@ beforeEach(() => {
         getItem: key => entries.get(key) ?? null,
         setItem: write
     });
-    setAppVersion('1.21.3');
+    setAppVersion('1.21.4');
 });
 
 afterEach(() => {
@@ -31,6 +31,55 @@ afterEach(() => {
 });
 
 describe('DataManager save recovery', () => {
+    it('does not let an older instance retry after another instance saves the same game', () => {
+        localStorage.setItem(gameId, JSON.stringify({ score: 1 }));
+        const first = new DataManager(gameId);
+        const second = new DataManager(gameId);
+        write.mockClear().mockImplementationOnce(storageFailure);
+
+        first.setValue('score', 2);
+        second.setValue('score', 3);
+        vi.advanceTimersByTime(400);
+
+        expect(write).toHaveBeenCalledTimes(2);
+        expect(stored()).toEqual({ score: 3 });
+        expect(first.getValue('score')).toBe(2);
+        expect(notice()).toBeUndefined();
+    });
+
+    it('retries only the newer request when both same-game instances fail', () => {
+        const first = new DataManager(gameId);
+        const second = new DataManager(gameId);
+        write.mockImplementation(storageFailure);
+        first.setValue('score', 2);
+        vi.advanceTimersByTime(75);
+        second.setValue('score', 3);
+        write.mockImplementation(persist);
+
+        vi.advanceTimersByTime(25);
+        expect(stored()).toBeNull();
+        vi.advanceTimersByTime(75);
+        expect(stored()).toEqual({ score: 3 });
+        expect(write).toHaveBeenCalledTimes(3);
+    });
+
+    it('removes a superseded notice and ignores a click on its detached button', () => {
+        const first = new DataManager(gameId);
+        const second = new DataManager(gameId);
+        write.mockImplementation(storageFailure);
+        first.setValue('score', 2);
+        vi.advanceTimersByTime(400);
+        const oldButton = notice().querySelector('button');
+
+        write.mockImplementation(persist);
+        second.setValue('score', 3);
+        expect(notice()).toBeUndefined();
+        write.mockClear();
+        oldButton.click();
+        expect(write).not.toHaveBeenCalled();
+        expect(stored()).toEqual({ score: 3 });
+    });
+
     it('automatically retries a temporary failure without showing a notice', () => {
         const manager = new DataManager(gameId);
         write.mockImplementationOnce(storageFailure);

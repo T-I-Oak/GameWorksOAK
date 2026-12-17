@@ -219,7 +219,7 @@ min(radius, width / 2, height / 2)
 
 ## ゲーム側が用意する DOM と CSS
 
-TutorialManager を生成する前に、以下の要素をページに用意します。CSS はゲーム側のスタイルシートに記述します。
+TutorialManager を生成する前に、以下の要素をページに用意します。CSS はゲーム側のスタイルシートに記述します。[ゲーム内 UI の重なり順](../06.immersive_ui_rules.md#6-ゲーム内-ui-の重なり順)に従い、共通の `src/lib/styles/layers.css` を読み込み、暗幕と案内枠には以下の共通値を使います。
 
 | 要素 | ゲーム側で用意するもの | ライブラリの動作 |
 | --- | --- | --- |
@@ -251,12 +251,12 @@ TutorialManager を生成する前に、以下の要素をページに用意し�
     inset: 0;
     width: 100%;
     height: 100%;
-    z-index: 100;
+    z-index: var(--oak-layer-tutorial-mask);
 }
 
 #tutorial-tooltip {
     position: fixed;
-    z-index: 101;
+    z-index: var(--oak-layer-tutorial-guide);
     box-sizing: border-box;
     width: min(20rem, calc(100vw - 20px));
     padding: 1rem;
