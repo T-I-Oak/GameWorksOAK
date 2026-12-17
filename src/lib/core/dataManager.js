@@ -1,9 +1,15 @@
 import { getMajorVersion } from '../utils/env.js';
+import { showSaveRecoveryNotice } from './saveRecoveryNotice.js';
+
+const SAVE_RETRY_DELAYS_MS = [100, 300];
 
 /**
  * GameWorks OAK プロジェクト共通のデータ管理クラス
  */
 export class DataManager {
+    #recoveryNotice;
+    #retryTimer;
+
     /**
      * @param {string} [gameId] - ゲーム識別子。渡された場合はインスタンスとして動作し、データがgameIdのキー配下にカプセル化されます。
      */
@@ -116,6 +122,56 @@ export class DataManager {
      */
     save() {
         if (!this.gameId || !this.cache) return;
-        localStorage.setItem(this.gameId, JSON.stringify(this.cache));
+
+        if (this.#writeCache()) return;
+        if (this.#retryTimer !== undefined) return;
+
+        this.#scheduleRetry(0);
+    }
+
+    #writeCache() {
+        const data = JSON.stringify(this.cache);
+        try {
+            localStorage.setItem(this.gameId, data);
+        } catch {
+            return false;
+        }
+
+        clearTimeout(this.#retryTimer);
+        this.#retryTimer = undefined;
+        this.#hideSaveFailure();
+        return true;
+    }
+
+    #scheduleRetry(index) {
+        this.#retryTimer = setTimeout(() => {
+            this.#retryTimer = undefined;
+            try {
+                if (this.#writeCache()) return;
+            } catch {
+                // キャッシュが待機中にシリアライズできない状態になった場合は通知する。
+                this.#showSaveFailure();
+                return;
+            }
+
+            const nextIndex = index + 1;
+            if (nextIndex < SAVE_RETRY_DELAYS_MS.length) {
+                this.#scheduleRetry(nextIndex);
+            } else {
+                this.#showSaveFailure();
+            }
+        }, SAVE_RETRY_DELAYS_MS[index]);
+    }
+
+    #showSaveFailure() {
+        this.#recoveryNotice ??= showSaveRecoveryNotice(() => {
+            this.#hideSaveFailure();
+            this.save();
+        });
+    }
+
+    #hideSaveFailure() {
+        this.#recoveryNotice?.remove();
+        this.#recoveryNotice = undefined;
     }
 }
